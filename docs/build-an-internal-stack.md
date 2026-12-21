@@ -72,8 +72,9 @@ Here is a starting `skills/count-attempts/SKILL.md`. Replace the test runner ins
 Use when checking a retry limit. Do not use against a live endpoint.
 Inputs: the attempt limit, a local fake transport, and the focused retry test.
 
-1. Check whether the limit includes the first attempt. Stop if the contract is unclear.
-2. In one test, make every send time out. Assert that total sends equal the limit.
+1. Express the limit as total attempts. Three attempts means three sends. Three retries
+   means four sends including the first. Stop if the contract is unclear.
+2. In one test, make every send time out. Assert that sends equal the total attempts.
 3. In another, use a fresh fake and make the first send succeed. Assert exactly one send.
 4. Run both tests before editing production code. Confirm the timeout test fails on the
    extra send and the success test passes. Otherwise stop and investigate the fixture.
