@@ -56,7 +56,7 @@ team-guide/
 ```
 
 1. In `START.md`, state which tools and data are allowed, who approves external actions, and when to stop. Add one route: "For a reported defect and a request to fix it, read `playbooks/fix-a-bug.md`. For an explanation, stay read-only. If intent is unclear, ask before editing."
-2. In `playbooks/fix-a-bug.md`, name the expected behavior, reproduce the failure, make the smallest relevant change, repeat the same check, and hand the diff to a reviewer. If reproduction fails, report what you tried and stop. Link the counting skill at the reproduction step for retry defects.
+2. In `playbooks/fix-a-bug.md`, name the expected behavior, reproduce the failure, make the smallest relevant change, repeat the same check, and hand the diff to a reviewer. If the fixture is misconfigured, correct it and retry once. If evidence is unavailable or the failure still won't reproduce, report what you tried and stop. Link the counting skill at the reproduction step for retry defects.
 3. In `principles/verify-the-claim.md`, write the shared rule: "Measure what the request names. A passing suite alone cannot establish how many requests went out." Link it from the playbook's verification step.
 4. Put local test details in the skill. Save a worked case in `examples/retry-timeout.md` so a new teammate can check their interpretation without a live service.
 
@@ -73,9 +73,11 @@ Use when checking a retry limit. Do not use against a live endpoint.
 Inputs: the attempt limit, a local fake transport, and the focused retry test.
 
 1. Check whether the limit includes the first attempt. Stop if the contract is unclear.
-2. Set the fake to record each send and return a timeout every time.
-3. Run the focused test. Record the send count, even if the test passes.
-4. Reset the fake. Make the first send succeed. Run again and record the count.
+2. In one test, make every send time out. Assert that total sends equal the limit.
+3. In another, use a fresh fake and make the first send succeed. Assert exactly one send.
+4. Run both tests before editing production code. Confirm the timeout test fails on the
+   extra send and the success test passes. Otherwise stop and investigate the fixture.
+5. After the fix, rerun both tests. Require both to pass. Keep them in the suite.
 
 Return the command, expected and observed counts for each case, and any missing evidence.
 If the fake cannot record sends, report the gap. Do not infer sends from log lines.
@@ -88,8 +90,9 @@ To run this manually, open `START.md` and follow its links or paths. With an app
 ```mermaid
 flowchart LR
     Case[Replay a known defect] --> Before{Check catches it?}
-    Before -->|No| Revise[Fix the check or fixture]
+    Before -->|First fixture error| Revise[Correct fixture and retry once]
     Revise --> Case
+    Before -->|Missing evidence or no reproduction| Stop[Stop and report the gap]
     Before -->|Yes| Change[Apply the fix and rerun]
     Change --> After{Contract met?}
     After -->|No| Change
